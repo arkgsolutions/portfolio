@@ -188,7 +188,7 @@ header nav{display:flex;gap:30px}
   <div class="f"><label class="l" for="q4">4. O que precisa sair pronto?</label><p class="hint" id="h-q4">O resultado que você espera, quem vai usar e para quando precisa.</p><textarea id="q4" class="cur" maxlength="300" aria-describedby="h-q4"></textarea></div>
   <div class="f"><label class="l" for="texto">Descrição do problema</label><p class="hint" id="h-texto">O que mais atrapalha hoje, o que costuma dar errado e o que mudaria se isso fosse resolvido.</p><textarea id="texto" maxlength="500" aria-describedby="h-texto e-texto"></textarea><div class="er" id="e-texto" hidden>Descreva o problema em poucas palavras.</div></div>
   <a class="btn" id="zap" href="#pedido" target="_blank" rel="noopener">Enviar mensagem</a>
-  <p class="sub">Abre o seu WhatsApp, na conversa com a ARKG, com tudo já escrito.</p>
+  <p class="sub">Abre o seu WhatsApp, na conversa com a ARKG, com tudo já escrito.<span id="aviso" hidden> Ao tocar no botão, uma cópia das respostas também vai por e-mail para a ARKG, pelo serviço Web3Forms.</span></p>
   <p id="st" role="status"></p>
  </form>
 </div></section>
@@ -204,6 +204,7 @@ header nav{display:flex;gap:30px}
 // ---- CONTATO: preencher aqui ----
 const ZAP='5511992767398';    // só números, com 55 e DDD
 const EMAIL='arkgsolutions@gmail.com';
+const CHAVE='';               // chave do Web3Forms, que é feita para ficar pública. Vazia: só WhatsApp, sem cópia por e-mail
 // ---------------------------------
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -279,7 +280,13 @@ const sync=()=>{const m=texto(),q=encodeURIComponent(m);$('chat').innerHTML=esc(
 const check=()=>{let first;for(const i of ids){const bad=!okf[i](val(i));$(i).setAttribute('aria-invalid',bad);$('e-'+i).hidden=!bad;if(bad&&!first)first=$(i)}first?.focus();return !first};
 $('form').addEventListener('input',e=>{const i=e.target.id,er=$('e-'+i);if(er&&okf[i](val(i))){er.hidden=true;e.target.setAttribute('aria-invalid',false)}$('st').textContent='';sync()});
 $('form').addEventListener('submit',e=>{e.preventDefault();if(check())$('zap').click()});
-const send=(el,on,ok,falta)=>$(el).addEventListener('click',e=>{if(!check()){e.preventDefault();$('st').textContent='';return}if(!on){e.preventDefault();$('st').textContent=falta;return}$('st').textContent=ok});
+// cópia por e-mail: não segura o WhatsApp, e se falhar nada muda para a pessoa
+let enviado='';
+const copia=()=>{const m=texto().replace(/\*/g,'');if(!CHAVE||m===enviado)return;enviado=m;
+ try{const d=new FormData();for(const [k,v] of Object.entries({access_key:CHAVE,subject:'Pedido de orçamento: '+val('nome'),from_name:'Site da ARKG',name:val('nome'),email:val('email'),message:m}))d.append(k,v);
+  fetch('https://api.web3forms.com/submit',{method:'POST',body:d,headers:{Accept:'application/json'},keepalive:true}).then(r=>{if(!r.ok)enviado=''}).catch(()=>{enviado=''})}catch{enviado=''}};
+$('aviso').hidden=!CHAVE;
+const send=(el,on,ok,falta)=>$(el).addEventListener('click',e=>{if(!check()){e.preventDefault();$('st').textContent='';return}if(!on){e.preventDefault();$('st').textContent=falta;return}copia();$('st').textContent=ok});
 send('zap',ZAP,'O WhatsApp abre com a mensagem pronta. Falta só tocar em enviar por lá.','Prévia: falta colocar o número de WhatsApp da ARKG para este botão funcionar.');
 if(ZAP){const m=ZAP.match(/^55(\d\d)(\d{4,5})(\d{4})$/);$('f-zap').hidden=false;$('f-zap').href='https://wa.me/'+ZAP;$('f-zap').textContent='WhatsApp '+(m?`(${m[1]}) ${m[2]}-${m[3]}`:'+'+ZAP)}
 if(EMAIL){$('f-mail').hidden=false;$('f-mail').href='mailto:'+EMAIL;$('f-mail').textContent=EMAIL}
